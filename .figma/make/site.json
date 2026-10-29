@@ -1,0 +1,10 @@
+{
+  "description": "Manage and track leads efficiently with a fully functional, accurately coded module designed to streamline your sales and customer outreach process.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
