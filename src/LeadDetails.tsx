@@ -12,6 +12,9 @@ import LeadAppointmentsTab, {
 import BookAppointmentModal from "./components/BookAppointmentModal"
 import LeadTasksTab, { type TaskItem } from "./components/LeadTasksTab"
 import LeadHistoryTab, { type HistoryEvent } from "./components/LeadHistoryTab"
+import LeadCallHistoryTab, {
+  type CallHistoryItem,
+} from "./components/LeadCallHistoryTab"
 import DesignIdeaWizard from "./components/DesignIdeaWizard"
 import { artistRoster } from "./artistData"
 
@@ -77,7 +80,9 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
   const [mobileSection, setMobileSection] =
     useState<"chat" | "brief" | "actions">("chat")
   const [leadStage, setLeadStage] = useState("Design & Quote")
-  const [assignedAgent, setAssignedAgent] = useState<string | null>("Spencer Ink")
+  const [assignedAgent, setAssignedAgent] = useState<string | null>(
+    "Spencer Ink",
+  )
   const [showAgentMenu, setShowAgentMenu] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [toast, setToast] = useState("")
@@ -380,6 +385,90 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
     },
   ])
 
+  const [callHistory] = useState<CallHistoryItem[]>([
+    {
+      id: "call-49-3",
+      direction: "outbound",
+      fromNumber: "+4915888627553",
+      toNumber: "+918160926123",
+      duration: 5,
+      status: "completed",
+      hasRecording: true,
+      recordingUrl: "http://192.168.1.5:8000/api/download/call_recording/49/3",
+      notes: "thi si testing",
+      agentName: "Admin",
+      createdAt: "2026-11-03 08:48:00",
+      updatedAt: "2026-11-03 08:48:08",
+    },
+    {
+      id: "call-49-2",
+      direction: "inbound",
+      fromNumber: "+918160926123",
+      toNumber: "+4915888627553",
+      duration: 134,
+      status: "completed",
+      hasRecording: true,
+      recordingUrl: "http://192.168.1.5:8000/api/download/call_recording/49/2",
+      notes:
+        "Marian confirmed the forearm placement and asked for two black and grey variations.",
+      agentName: "Admin",
+      createdAt: "2026-11-03 07:25:00",
+      updatedAt: "2026-11-03 07:28:14",
+    },
+    {
+      id: "call-49-1",
+      direction: "missed",
+      fromNumber: "+918160926123",
+      toNumber: "+4915888627553",
+      duration: 0,
+      status: "missed",
+      hasRecording: false,
+      agentName: "Admin",
+      createdAt: "2026-11-02 16:42:00",
+      updatedAt: "2026-11-02 16:42:00",
+    },
+    {
+      id: "call-48-8",
+      direction: "outbound",
+      fromNumber: "+4915888627553",
+      toNumber: "+918160926123",
+      duration: 26,
+      status: "no answer",
+      hasRecording: false,
+      notes: "Follow-up call after sending the revised concept board.",
+      agentName: "Spencer Ink",
+      createdAt: "2026-11-02 10:15:00",
+      updatedAt: "2026-11-02 10:15:22",
+    },
+    {
+      id: "call-48-7",
+      direction: "outbound",
+      fromNumber: "+4915888627553",
+      toNumber: "+918160926123",
+      duration: 3920,
+      status: "completed",
+      hasRecording: true,
+      recordingUrl: "http://192.168.1.5:8000/api/download/call_recording/48/7",
+      notes:
+        "Long consultation covering the design direction, placement, session timing, budget, deposit terms, aftercare expectations, and the client's preference for a softer contrast in the shading. Client will review the final references before approving the quote.",
+      agentName: "Spencer Ink",
+      createdAt: "2026-11-01 14:05:00",
+      updatedAt: "2026-11-01 15:10:41",
+    },
+    {
+      id: "call-48-6",
+      direction: "inbound",
+      fromNumber: "+918160926123",
+      toNumber: "+4915888627553",
+      duration: 74,
+      status: "failed",
+      hasRecording: false,
+      agentName: "Admin",
+      createdAt: "2026-11-01 09:30:00",
+      updatedAt: "2026-11-01 09:30:08",
+    },
+  ])
+
   const [messages, setMessages] = useState<MessageItem[]>([
     {
       id: "m1",
@@ -442,7 +531,9 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
     if (callSession?.status !== "active" || callStartedAt === null) return
 
     const updateElapsed = () => {
-      setCallElapsed(Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000)))
+      setCallElapsed(
+        Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000)),
+      )
     }
 
     updateElapsed()
@@ -694,6 +785,7 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
     { name: "Documents", count: documents.length },
     { name: "Appointments", count: appointments.length },
     { name: "Tasks", count: tasks.filter((t) => t.status !== "done").length },
+    { name: "Call History", count: callHistory.length },
     { name: "History", count: historyEvents.length },
   ]
 
@@ -959,7 +1051,11 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
                   >
                     <img alt="" className="size-3.5" src={imgUsers} />
                     <span>Assign agent</span>
-                    <img alt="" className="size-3 opacity-70" src={imgChevronDown} />
+                    <img
+                      alt=""
+                      className="size-3 opacity-70"
+                      src={imgChevronDown}
+                    />
                   </button>
                 )}
                 {!assignedAgent && showAgentMenu && (
@@ -971,7 +1067,10 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
                       Choose an agent
                     </p>
                     {["Spencer Ink", ...artistRoster]
-                      .filter((artist, index, artists) => artists.indexOf(artist) === index)
+                      .filter(
+                        (artist, index, artists) =>
+                          artists.indexOf(artist) === index,
+                      )
                       .map((artist) => (
                         <button
                           className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs text-[#b4b9bf] transition-colors hover:bg-[#171d21] hover:text-white"
@@ -1675,6 +1774,10 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
               )}
 
               {/* History Tab */}
+              {activeTab === "Call History" && (
+                <LeadCallHistoryTab calls={callHistory} onToast={setToast} />
+              )}
+
               {activeTab === "History" && (
                 <LeadHistoryTab events={historyEvents} onToast={setToast} />
               )}
@@ -1924,7 +2027,9 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
               </div>
               <div className="flex items-center gap-1">
                 <button
-                  aria-label={isCallExpanded ? "Minimize call" : "Maximize call"}
+                  aria-label={
+                    isCallExpanded ? "Minimize call" : "Maximize call"
+                  }
                   className="flex size-8 items-center justify-center rounded-lg border border-transparent text-[#9ba5ab] hover:border-[#3a4248] hover:bg-[#1a252b] hover:text-white"
                   onClick={() => setIsCallExpanded((expanded) => !expanded)}
                   type="button"
@@ -2011,10 +2116,16 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
                     )}
                   </div>
                 ) : (
-                  <div className={`flex items-center ${isCallExpanded ? "flex-col text-center" : "gap-3"}`}>
+                  <div
+                    className={`flex items-center ${
+                      isCallExpanded ? "flex-col text-center" : "gap-3"
+                    }`}
+                  >
                     <div
                       className={`flex items-center justify-center rounded-full border border-[#38634f] bg-[#163d2f] text-[#8de8b8] ${
-                        isCallExpanded ? "size-20 text-2xl" : "size-11 text-base"
+                        isCallExpanded
+                          ? "size-20 text-2xl"
+                          : "size-11 text-base"
                       }`}
                     >
                       MS
@@ -2041,30 +2152,41 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
                 <div className="mt-4 rounded-lg border border-[#263b35] bg-[#0b1514] px-3 py-2.5">
                   <div className="mb-1.5 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.14em] text-[#6d8279]">
                     <span>Voice activity</span>
-                    <span className={isCallMuted ? "text-[#f3bf64]" : "text-[#75d9b3]"}>
+                    <span
+                      className={
+                        isCallMuted ? "text-[#f3bf64]" : "text-[#75d9b3]"
+                      }
+                    >
                       {isCallMuted ? "Muted" : "Live"}
                     </span>
                   </div>
                   <div
-                    aria-label={isCallMuted ? "Voice activity muted" : "Live voice waveform"}
+                    aria-label={
+                      isCallMuted
+                        ? "Voice activity muted"
+                        : "Live voice waveform"
+                    }
                     className={`flex h-8 items-center justify-center gap-1 overflow-hidden ${
                       isCallMuted ? "opacity-35" : ""
                     }`}
                     role="img"
                   >
-                    {[3, 5, 8, 12, 17, 22, 14, 9, 18, 24, 15, 8, 13, 20, 11, 6, 10, 16, 8, 4].map(
-                      (height, index) => (
-                        <span
-                          className="call-waveform-bar"
-                          key={`${height}-${index}`}
-                          style={{
-                            height: `${height}px`,
-                            animationDelay: `${index * 70}ms`,
-                            animationPlayState: isCallMuted ? "paused" : "running",
-                          }}
-                        />
-                      ),
-                    )}
+                    {[
+                      3, 5, 8, 12, 17, 22, 14, 9, 18, 24, 15, 8, 13, 20, 11, 6,
+                      10, 16, 8, 4,
+                    ].map((height, index) => (
+                      <span
+                        className="call-waveform-bar"
+                        key={`${height}-${index}`}
+                        style={{
+                          height: `${height}px`,
+                          animationDelay: `${index * 70}ms`,
+                          animationPlayState: isCallMuted
+                            ? "paused"
+                            : "running",
+                        }}
+                      />
+                    ))}
                   </div>
                 </div>
 
@@ -2151,7 +2273,10 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
                 </select>
               </label>
               <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#b4b9bf]">
-                Call notes <span className="font-normal normal-case text-[#68747b]">(auto-logs to CRM)</span>
+                Call notes{" "}
+                <span className="font-normal normal-case text-[#68747b]">
+                  (auto-logs to CRM)
+                </span>
                 <textarea
                   className="mt-1.5 min-h-[88px] w-full resize-y rounded-lg border border-[#3b464c] bg-[#182128] p-3 text-xs font-normal leading-relaxed text-[#f1f2f4] outline-none placeholder:text-[#68747b] focus:border-[#f3bf64]"
                   onChange={(event) => setCallNotes(event.target.value)}
