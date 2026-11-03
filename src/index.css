@@ -238,6 +238,28 @@ button:active {
   transform: translateY(1px);
 }
 
+@keyframes call-waveform-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.call-waveform-bar {
+  width: 3px;
+  min-height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f3bf64, #29ba75);
+  box-shadow: 0 0 8px rgba(41, 186, 117, 0.35);
+  animation: call-waveform-pulse 900ms ease-in-out infinite;
+  transform-origin: center;
+}
+
 .design-canvas {
   position: relative;
   width: 100%;

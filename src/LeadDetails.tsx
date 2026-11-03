@@ -43,6 +43,7 @@ type MessageItem = {
   time: string
   hasImages?: boolean
   isAudioCall?: boolean
+  callDirection?: "outbound" | "inbound"
   audioDuration?: string
   isPdf?: boolean
   pdfName?: string
@@ -52,6 +53,22 @@ type MessageItem = {
 
 type LeadDetailsProps = {
   onNavigate?: (path: string) => void
+}
+
+type CallDirection = "outbound" | "inbound"
+type CallStatus = "ringing" | "active" | "ended"
+
+type CallSession = {
+  id: string
+  direction: CallDirection
+  status: CallStatus
+  durationSeconds: number
+}
+
+function formatCallDuration(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
 }
 
 export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
@@ -65,6 +82,14 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
   const [searchQuery, setSearchQuery] = useState("")
   const [toast, setToast] = useState("")
   const [isPlayingAudio, setIsPlayingAudio] = useState(false)
+  const [callSession, setCallSession] = useState<CallSession | null>(null)
+  const [callStartedAt, setCallStartedAt] = useState<number | null>(null)
+  const [callElapsed, setCallElapsed] = useState(0)
+  const [isCallExpanded, setIsCallExpanded] = useState(false)
+  const [isCallMuted, setIsCallMuted] = useState(false)
+  const [showCallSummary, setShowCallSummary] = useState(false)
+  const [callOutcome, setCallOutcome] = useState("Connected - Interested")
+  const [callNotes, setCallNotes] = useState("")
   const [composerText, setComposerText] = useState("")
   const [newNoteText, setNewNoteText] = useState("")
   const [isAddingNote, setIsAddingNote] = useState(false)
@@ -239,7 +264,7 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
   ])
 
   // History state
-  const [historyEvents] = useState<HistoryEvent[]>([
+  const [historyEvents, setHistoryEvents] = useState<HistoryEvent[]>([
     {
       id: "h-1",
       timestamp: "Oct 12, 2026, 1:29 PM",
@@ -412,6 +437,132 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
     const timer = setTimeout(() => setToast(""), 2400)
     return () => clearTimeout(timer)
   }, [toast])
+
+  useEffect(() => {
+    if (callSession?.status !== "active" || callStartedAt === null) return
+
+    const updateElapsed = () => {
+      setCallElapsed(Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000)))
+    }
+
+    updateElapsed()
+    const timer = window.setInterval(updateElapsed, 1000)
+    return () => window.clearInterval(timer)
+  }, [callSession?.status, callStartedAt])
+
+  const startCall = (direction: CallDirection) => {
+    if (callSession) return
+
+    if (direction === "inbound") {
+      setCallSession({
+        id: `call-${Date.now()}`,
+        direction,
+        status: "ringing",
+        durationSeconds: 0,
+      })
+      return
+    }
+
+    setCallStartedAt(Date.now())
+    setCallElapsed(0)
+    setCallSession({
+      id: `call-${Date.now()}`,
+      direction,
+      status: "active",
+      durationSeconds: 0,
+    })
+    setToast("Calling Marian Schneider...")
+  }
+
+  const acceptIncomingCall = () => {
+    setCallStartedAt(Date.now())
+    setCallElapsed(0)
+    setCallSession((current) =>
+      current ? { ...current, status: "active" } : current,
+    )
+    setToast("Call connected")
+  }
+
+  const declineIncomingCall = () => {
+    setCallSession(null)
+    setToast("Incoming call declined")
+  }
+
+  const hangUpCall = () => {
+    if (!callSession || callSession.status !== "active") return
+
+    const durationSeconds =
+      callStartedAt === null
+        ? callElapsed
+        : Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000))
+    setCallElapsed(durationSeconds)
+    setCallStartedAt(null)
+    setCallSession({ ...callSession, status: "ended", durationSeconds })
+    setCallOutcome("Connected - Interested")
+    setCallNotes("")
+    setShowCallSummary(true)
+  }
+
+  const discardCallSummary = () => {
+    setShowCallSummary(false)
+    setCallSession(null)
+    setCallElapsed(0)
+    setToast("Call ended without saving a summary")
+  }
+
+  const saveCallSummary = () => {
+    if (!callSession) return
+
+    const duration = formatCallDuration(callSession.durationSeconds)
+    const directionLabel =
+      callSession.direction === "outbound" ? "Outbound" : "Inbound"
+    const timestamp = new Date().toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    })
+    const noteDescription = callNotes.trim()
+      ? ` ${callNotes.trim()}`
+      : " No additional notes were added."
+
+    setHistoryEvents((previous) => [
+      {
+        id: `history-call-${Date.now()}`,
+        timestamp,
+        type: "call",
+        title: `${directionLabel} Call Completed`,
+        description: `${duration} call with Marian Schneider. Outcome: ${callOutcome}.${noteDescription}`,
+        actor: "Spencer Ink",
+        metadata: {
+          Direction: directionLabel,
+          Duration: duration,
+          Outcome: callOutcome,
+        },
+      },
+      ...previous,
+    ])
+    setMessages((previous) => [
+      ...previous,
+      {
+        id: `message-call-${Date.now()}`,
+        sender: "studio",
+        isAudioCall: true,
+        callDirection: callSession.direction,
+        audioDuration: `${duration} · ${callOutcome}`,
+        time: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      },
+    ])
+    setShowCallSummary(false)
+    setCallSession(null)
+    setCallElapsed(0)
+    setActiveTab("Communication")
+    setToast("Call saved to communication and history")
+  }
 
   const handleBackToLeads = () => {
     if (onNavigate) {
@@ -727,14 +878,26 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
 
             {/* Quick Contact & Action Buttons */}
             <div className="flex flex-wrap items-center gap-2">
-              <a
-                className="flex items-center gap-1.5 rounded-lg border border-[#52575b] bg-[#171d21] px-3.5 py-2 text-xs font-semibold text-[#b4b9bf] hover:border-[#f3bf64] hover:text-white transition-colors"
-                href="tel:+4917612345678"
-                onClick={() => setToast("Initiating phone call...")}
-              >
-                <img alt="" className="size-3.5" src={imgPhone} />
-                <span>Call</span>
-              </a>
+              <div className="flex items-center overflow-hidden rounded-lg border border-[#52575b] bg-[#171d21]">
+                <button
+                  className="flex items-center gap-1.5 border-r border-[#52575b] px-3 py-2 text-xs font-semibold text-[#b4b9bf] transition-colors hover:bg-[#202b31] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={Boolean(callSession)}
+                  onClick={() => startCall("outbound")}
+                  type="button"
+                >
+                  <img alt="" className="size-3.5" src={imgPhone} />
+                  <span>Outbound</span>
+                </button>
+                <button
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#bde3d2] transition-colors hover:bg-[#123e2d] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={Boolean(callSession)}
+                  onClick={() => startCall("inbound")}
+                  type="button"
+                >
+                  <span className="text-[13px]">↙</span>
+                  <span>Inbound</span>
+                </button>
+              </div>
 
               <button
                 className="flex items-center gap-1.5 rounded-lg border border-[#25d366]/40 bg-[#25d366]/10 px-3.5 py-2 text-xs font-semibold text-[#25d366] hover:bg-[#25d366]/20 transition-colors"
@@ -1339,7 +1502,9 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
                                     </button>
                                     <div>
                                       <p className="text-xs font-bold text-white">
-                                        Outgoing call
+                                        {msg.callDirection === "inbound"
+                                          ? "Incoming call"
+                                          : "Outgoing call"}
                                       </p>
                                       <p className="text-[10px] text-[#888f96]">
                                         {msg.audioDuration}
@@ -1718,6 +1883,302 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
           </div>
         </main>
       </div>
+
+      {/* Call workspace */}
+      {callSession && callSession.status !== "ended" && (
+        <div
+          className={
+            isCallExpanded
+              ? "fixed inset-0 z-50 flex items-center justify-center bg-[#05080a]/80 p-4 backdrop-blur-sm"
+              : "fixed bottom-5 right-5 z-50 w-[min(360px,calc(100vw-2rem))]"
+          }
+        >
+          <section
+            aria-label={
+              callSession.status === "ringing"
+                ? "Incoming call alert"
+                : "Active call"
+            }
+            className={`overflow-hidden rounded-2xl border border-[#3b4752] bg-[#0f171c] shadow-[0_24px_70px_rgba(0,0,0,0.65)] ${
+              isCallExpanded ? "w-full max-w-[500px]" : "w-full"
+            }`}
+          >
+            <header className="flex items-center justify-between border-b border-[#263138] bg-gradient-to-r from-[#152229] to-[#10171c] px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className="flex size-8 items-center justify-center rounded-full border border-[#2b694e] bg-[#123e2d] text-[#55d995]">
+                  {callSession.status === "ringing" ? "↙" : "☎"}
+                </span>
+                <div>
+                  <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#b7ab91]">
+                    {callSession.status === "ringing"
+                      ? "Incoming call alert"
+                      : "Active call"}
+                  </p>
+                  <p className="text-xs font-bold text-white">
+                    {callSession.direction === "inbound"
+                      ? "Inbound"
+                      : "Outbound"}{" "}
+                    · Lead line
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  aria-label={isCallExpanded ? "Minimize call" : "Maximize call"}
+                  className="flex size-8 items-center justify-center rounded-lg border border-transparent text-[#9ba5ab] hover:border-[#3a4248] hover:bg-[#1a252b] hover:text-white"
+                  onClick={() => setIsCallExpanded((expanded) => !expanded)}
+                  type="button"
+                >
+                  {isCallExpanded ? "—" : "□"}
+                </button>
+              </div>
+            </header>
+
+            {callSession.status === "ringing" ? (
+              <div className="p-5">
+                <div className="rounded-xl border border-[#6e5c34] bg-[#2a2417] p-4 text-center">
+                  <div className="mx-auto flex size-16 items-center justify-center rounded-full border border-[#8b7044] bg-[#3b2d16] text-lg font-extrabold text-[#f3bf64]">
+                    MS
+                  </div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#f3bf64]">
+                    Incoming call
+                  </p>
+                  <p className="mt-2 text-lg font-extrabold text-white">
+                    Marian Schneider
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#b4b9bf]">
+                    +49 176 12345678
+                  </p>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <button
+                    className="rounded-xl border border-[#287d55] bg-[#23865c] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#2ba96f]"
+                    onClick={acceptIncomingCall}
+                    type="button"
+                  >
+                    <span className="mr-1.5">●</span> Accept
+                  </button>
+                  <button
+                    className="rounded-xl border border-[#7f4143] bg-[#3b2023] px-4 py-2.5 text-xs font-bold text-[#ffb3ae] hover:bg-[#55272b]"
+                    onClick={declineIncomingCall}
+                    type="button"
+                  >
+                    <span className="mr-1.5">●</span> Decline
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className={isCallExpanded ? "p-5" : "p-3"}>
+                {callSession.direction === "outbound" ? (
+                  <div className="relative overflow-hidden rounded-xl border border-[#315646] bg-gradient-to-br from-[#12231f] via-[#101a1d] to-[#0d1418] p-4">
+                    <div className="pointer-events-none absolute -right-10 -top-10 size-28 rounded-full border border-[#29ba75]/10" />
+                    <div className="pointer-events-none absolute -right-5 -top-5 size-16 rounded-full border border-[#29ba75]/10" />
+                    <div className="flex items-center gap-3">
+                      <div className="relative flex shrink-0 items-center justify-center rounded-full border border-[#43b77e] bg-[#163d2f] text-[#8de8b8] shadow-[0_0_22px_rgba(41,186,117,0.2)] size-12 text-base font-extrabold">
+                        <span className="absolute -inset-1.5 rounded-full border border-[#29ba75]/25 animate-pulse" />
+                        MS
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full border border-[#36785a] bg-[#174532] px-1.5 py-0.5 text-[8px] font-bold tracking-[0.12em] text-[#8de8b8]">
+                            ↗ OUTBOUND
+                          </span>
+                          <span className="text-[9px] text-[#72827d]">
+                            Studio line
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm font-extrabold text-white">
+                          Marian Schneider
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-[#8ca49b]">
+                          <span className="mr-1 inline-block size-1.5 rounded-full bg-[#29ba75]" />
+                          Connected securely
+                        </p>
+                      </div>
+                      <time className="ml-auto shrink-0 font-mono text-lg font-bold text-[#f3bf64]">
+                        {formatCallDuration(callElapsed)}
+                      </time>
+                    </div>
+
+                    {isCallExpanded && (
+                      <div className="mt-4 flex items-center gap-2 text-[8px] font-bold uppercase tracking-[0.14em] text-[#6d8279]">
+                        <span>Studio</span>
+                        <div className="relative h-px flex-1 border-t border-dashed border-[#34765a]">
+                          <span className="absolute -top-1.5 left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-[#29ba75] shadow-[0_0_10px_rgba(41,186,117,0.8)]" />
+                        </div>
+                        <span>Marian</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className={`flex items-center ${isCallExpanded ? "flex-col text-center" : "gap-3"}`}>
+                    <div
+                      className={`flex items-center justify-center rounded-full border border-[#38634f] bg-[#163d2f] text-[#8de8b8] ${
+                        isCallExpanded ? "size-20 text-2xl" : "size-11 text-base"
+                      }`}
+                    >
+                      MS
+                    </div>
+                    <div className={isCallExpanded ? "mt-3" : "min-w-0"}>
+                      <p className="text-base font-extrabold text-white">
+                        Marian Schneider
+                      </p>
+                      <p className="mt-1 text-[11px] text-[#8ca49b]">
+                        <span className="mr-1 inline-block size-1.5 rounded-full bg-[#29ba75]" />
+                        Connected · Studio call
+                      </p>
+                    </div>
+                    <time
+                      className={`font-mono font-bold text-[#f3bf64] ${
+                        isCallExpanded ? "mt-4 text-2xl" : "ml-auto text-sm"
+                      }`}
+                    >
+                      {formatCallDuration(callElapsed)}
+                    </time>
+                  </div>
+                )}
+
+                <div className="mt-4 rounded-lg border border-[#263b35] bg-[#0b1514] px-3 py-2.5">
+                  <div className="mb-1.5 flex items-center justify-between text-[8px] font-bold uppercase tracking-[0.14em] text-[#6d8279]">
+                    <span>Voice activity</span>
+                    <span className={isCallMuted ? "text-[#f3bf64]" : "text-[#75d9b3]"}>
+                      {isCallMuted ? "Muted" : "Live"}
+                    </span>
+                  </div>
+                  <div
+                    aria-label={isCallMuted ? "Voice activity muted" : "Live voice waveform"}
+                    className={`flex h-8 items-center justify-center gap-1 overflow-hidden ${
+                      isCallMuted ? "opacity-35" : ""
+                    }`}
+                    role="img"
+                  >
+                    {[3, 5, 8, 12, 17, 22, 14, 9, 18, 24, 15, 8, 13, 20, 11, 6, 10, 16, 8, 4].map(
+                      (height, index) => (
+                        <span
+                          className="call-waveform-bar"
+                          key={`${height}-${index}`}
+                          style={{
+                            height: `${height}px`,
+                            animationDelay: `${index * 70}ms`,
+                            animationPlayState: isCallMuted ? "paused" : "running",
+                          }}
+                        />
+                      ),
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-[#25343b] bg-[#0b1115]/80 p-2">
+                  <button
+                    className={`flex size-10 flex-col items-center justify-center rounded-lg border text-[9px] font-semibold ${
+                      isCallMuted
+                        ? "border-[#f3bf64] bg-[#3b2d16] text-[#f3bf64]"
+                        : "border-[#303d44] bg-[#172126] text-[#b4b9bf]"
+                    }`}
+                    onClick={() => setIsCallMuted((muted) => !muted)}
+                    type="button"
+                  >
+                    <span className="text-sm">{isCallMuted ? "🔇" : "🎙"}</span>
+                    {isCallMuted ? "Muted" : "Mute"}
+                  </button>
+                  <button
+                    className="flex min-w-[112px] items-center justify-center gap-2 rounded-lg border border-[#a8494b] bg-[#ba3e42] px-4 py-2.5 text-[10px] font-bold text-white shadow-[0_8px_24px_rgba(186,62,66,0.22)] hover:bg-[#d34a4e]"
+                    onClick={hangUpCall}
+                    type="button"
+                  >
+                    <span className="text-base leading-none">●</span>
+                    End call
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* Post-call summary */}
+      {showCallSummary && callSession?.status === "ended" && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#05080a]/85 p-4 backdrop-blur-sm">
+          <section
+            aria-label="Call summary"
+            className="w-full max-w-[460px] overflow-hidden rounded-2xl border border-[#5b5136] bg-[#11181d] shadow-[0_24px_70px_rgba(0,0,0,0.7)]"
+          >
+            <header className="flex items-center gap-3 border-b border-[#2c3539] bg-gradient-to-r from-[#2f2818] to-[#141a1e] px-5 py-4">
+              <span className="flex size-10 items-center justify-center rounded-xl border border-[#7a642e] bg-[#3b2d16] text-lg text-[#f3bf64]">
+                ✓
+              </span>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#f3bf64]">
+                  Call ended
+                </p>
+                <h2 className="text-base font-extrabold text-white">
+                  Call summary · Marian Schneider
+                </h2>
+              </div>
+            </header>
+            <div className="space-y-4 p-5">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-lg border border-[#2b383e] bg-[#172126] p-2.5">
+                  <span className="block text-[9px] uppercase tracking-wide text-[#888f96]">
+                    Direction
+                  </span>
+                  <strong className="mt-1 block text-xs text-[#f1f2f4]">
+                    {callSession.direction === "outbound"
+                      ? "Outbound"
+                      : "Inbound"}
+                  </strong>
+                </div>
+                <div className="rounded-lg border border-[#2b383e] bg-[#172126] p-2.5">
+                  <span className="block text-[9px] uppercase tracking-wide text-[#888f96]">
+                    Duration
+                  </span>
+                  <strong className="mt-1 block font-mono text-xs text-[#f3bf64]">
+                    {formatCallDuration(callSession.durationSeconds)}
+                  </strong>
+                </div>
+              </div>
+              <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#b4b9bf]">
+                Call outcome
+                <select
+                  className="mt-1.5 h-10 w-full rounded-lg border border-[#3b464c] bg-[#182128] px-3 text-xs font-normal text-[#f1f2f4] outline-none focus:border-[#f3bf64]"
+                  onChange={(event) => setCallOutcome(event.target.value)}
+                  value={callOutcome}
+                >
+                  <option>Connected - Interested</option>
+                  <option>Connected - Follow-up needed</option>
+                  <option>Connected - Not interested</option>
+                  <option>Voicemail</option>
+                </select>
+              </label>
+              <label className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#b4b9bf]">
+                Call notes <span className="font-normal normal-case text-[#68747b]">(auto-logs to CRM)</span>
+                <textarea
+                  className="mt-1.5 min-h-[88px] w-full resize-y rounded-lg border border-[#3b464c] bg-[#182128] p-3 text-xs font-normal leading-relaxed text-[#f1f2f4] outline-none placeholder:text-[#68747b] focus:border-[#f3bf64]"
+                  onChange={(event) => setCallNotes(event.target.value)}
+                  placeholder="Add key details, next steps, or follow-up date..."
+                  value={callNotes}
+                />
+              </label>
+            </div>
+            <footer className="flex items-center justify-between gap-3 border-t border-[#2c3539] bg-[#0d1317] px-5 py-3">
+              <button
+                className="rounded-lg px-3 py-2 text-xs font-semibold text-[#888f96] hover:text-white"
+                onClick={discardCallSummary}
+                type="button"
+              >
+                Discard
+              </button>
+              <button
+                className="rounded-lg border border-[#9a7941] bg-[#8f7439] px-4 py-2 text-xs font-bold text-[#fff5dd] shadow-[0_8px_20px_rgba(143,116,57,0.2)] hover:bg-[#a58845]"
+                onClick={saveCallSummary}
+                type="button"
+              >
+                <span className="mr-1.5">▣</span> Save & Log Call
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
 
       {/* Modals */}
       <UploadDocumentModal
