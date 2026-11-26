@@ -1232,6 +1232,11 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       else window.location.href = "/tasks"
       return
     }
+    if (page === "Contracts" || page === "/contracts") {
+      if (onNavigate) onNavigate("/contracts")
+      else window.location.href = "/contracts"
+      return
+    }
     if (page === "Tattoo Artist" || page === "Artists") {
       if (onNavigate) onNavigate("/artist")
       else window.location.href = "/artist"

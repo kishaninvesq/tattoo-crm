@@ -125,6 +125,19 @@
 
   /* Accent */
   --color-accent-gold: #f3bf64;
+
+  /* Standard CRM Design Tokens */
+  --card: #0F1418;
+  --field: #11181C;
+  --border-card: #2A3034;
+  --border-strong: #343A3E;
+  --text: #F1F2F4;
+  --text-secondary: #B4B9BF;
+  --text-muted: #888F96;
+  --accent: #F3BF64;
+  --accent-tint: rgba(243, 191, 100, 0.12);
+  --on-accent: #172015;
+  --danger: #E6444D;
 }
 
 /* Dark mode map tiles */

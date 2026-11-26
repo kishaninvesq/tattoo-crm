@@ -422,6 +422,12 @@ export default function Appointments({
       return
     }
 
+    if (page === "Contracts" || page === "/contracts") {
+      onNavigate?.("/contracts")
+
+      return
+    }
+
     if (page === "Tasks") {
       onNavigate?.("/tasks")
 

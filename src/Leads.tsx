@@ -422,6 +422,10 @@ export default function Leads({ onNavigate }: LeadsProps) {
       setFilter("All Leads")
       return
     }
+    if (page === "Contracts" || page === "/contracts") {
+      onNavigate?.("/contracts")
+      return
+    }
     if (page === "Appointments") {
       onNavigate?.("/appointments")
       return

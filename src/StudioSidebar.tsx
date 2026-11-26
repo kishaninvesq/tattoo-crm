@@ -311,7 +311,8 @@ export default function StudioSidebar({
         {navItems.map((item) => {
           const isSelected =
             activePage.toLowerCase() === item.name.toLowerCase() ||
-            (item.name.toLowerCase().includes("artist") && activePage.toLowerCase().includes("artist"))
+            (item.name.toLowerCase().includes("artist") && activePage.toLowerCase().includes("artist")) ||
+            (item.name.toLowerCase() === "contracts" && activePage.toLowerCase().includes("contract"))
 
           return (
             <button
@@ -322,7 +323,11 @@ export default function StudioSidebar({
               }`}
               key={item.name}
               onClick={() => {
-                onNavigate(item.name)
+                if (item.name === "Contracts") {
+                  onNavigate("/contracts")
+                } else {
+                  onNavigate(item.name)
+                }
                 onClose?.()
               }}
               type="button"

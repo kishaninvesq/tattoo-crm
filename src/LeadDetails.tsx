@@ -16,6 +16,10 @@ import LeadCallHistoryTab, {
   type CallHistoryItem,
 } from "./components/LeadCallHistoryTab"
 import DesignIdeaWizard from "./components/DesignIdeaWizard"
+import LeadContractsTab, {
+  INITIAL_LEAD_CONTRACTS,
+  type LeadContract,
+} from "./components/LeadContractsTab"
 import { artistRoster } from "./artistData"
 
 const assetPathPrefix = "/assets"
@@ -76,7 +80,10 @@ function formatCallDuration(totalSeconds: number) {
 
 export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState("Communication")
+  const [activeTab, setActiveTab] = useState("Contracts")
+  const [leadContracts, setLeadContracts] = useState<LeadContract[]>(
+    INITIAL_LEAD_CONTRACTS,
+  )
   const [mobileSection, setMobileSection] =
     useState<"chat" | "brief" | "actions">("chat")
   const [leadStage, setLeadStage] = useState("Design & Quote")
@@ -781,12 +788,14 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
   ]
 
   const commTabs = [
-    { name: "Communication", count: messages.length },
-    { name: "Documents", count: documents.length },
-    { name: "Appointments", count: appointments.length },
-    { name: "Tasks", count: tasks.filter((t) => t.status !== "done").length },
-    { name: "Call History", count: callHistory.length },
-    { name: "History", count: historyEvents.length },
+    { name: "Communication", count: 11 },
+    { name: "Documents" },
+    { name: "Appointments" },
+    { name: "Design AI" },
+    { name: "Contracts", count: leadContracts.length },
+    { name: "Payments" },
+    { name: "Tasks" },
+    { name: "History" },
   ]
 
   return (
@@ -1744,6 +1753,102 @@ export default function LeadDetails({ onNavigate }: LeadDetailsProps) {
                   }
                   onToast={setToast}
                 />
+              )}
+
+              {/* Design AI Tab */}
+              {activeTab === "Design AI" && (
+                <div className="flex flex-col gap-4 p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-bold text-[#F1F2F4]">Design AI</h2>
+                      <p className="text-[13px] text-[#888F96]">
+                        AI-generated tattoo concepts linked to this lead
+                      </p>
+                    </div>
+                    <button
+                      className="inline-flex min-h-[36px] items-center gap-2 rounded-xl bg-[#E9B64F] px-4 py-2 text-[13px] font-bold text-[#172015] transition-all hover:brightness-110"
+                      onClick={() => setShowDesignIdeaWizard(true)}
+                      type="button"
+                    >
+                      <span>Generate new concept</span>
+                    </button>
+                  </div>
+
+                  <div className="rounded-2xl border border-[#2A3034] bg-[#121920] p-4 sm:p-5">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                      <img
+                        alt="AI Design #23"
+                        className="size-24 shrink-0 rounded-xl border border-[#2A3034] object-cover"
+                        src={imgChatWallpaper}
+                      />
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[13px] font-bold text-[#E9B64F]">
+                            AI Design #23
+                          </span>
+                          <span className="rounded-full border border-[#268961]/50 bg-[#123E2D]/70 px-2.5 py-0.5 text-[13px] text-[#BDE3D2]">
+                            Linked to contract
+                          </span>
+                        </div>
+                        <p className="text-[14px] font-semibold text-[#F1F2F4]">
+                          Realism · Forearm · 10 × 15 cm
+                        </p>
+                        <p className="text-[13px] text-[#888F96]">
+                          Estimated session: 2–4 hrs · Estimate range €350–€699
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Contracts Tab */}
+              {activeTab === "Contracts" && (
+                <LeadContractsTab
+                  contracts={leadContracts}
+                  onNewContract={() => {
+                    if (onNavigate) onNavigate("/contracts/new")
+                    else window.location.href = "/contracts/new"
+                  }}
+                  onOpenDesignAi={() => setActiveTab("Design AI")}
+                  onToast={setToast}
+                  onUpdateContracts={setLeadContracts}
+                />
+              )}
+
+              {/* Payments Tab */}
+              {activeTab === "Payments" && (
+                <div className="flex flex-col gap-4 p-4 sm:p-5">
+                  <div>
+                    <h2 className="text-lg font-bold text-[#F1F2F4]">Payments</h2>
+                    <p className="text-[13px] text-[#888F96]">
+                      Payment schedule synced from active contracts
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#2A3034] bg-[#121920] p-4 sm:p-5 divide-y divide-[#252B2E]">
+                    {leadContracts[0]?.paymentPlan.map((item) => (
+                      <div
+                        className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
+                        key={item.id}
+                      >
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#F1F2F4]">
+                            {item.label}
+                          </p>
+                          <p className="text-[13px] text-[#888F96]">{item.dueDate}</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-[14px] font-bold text-[#F1F2F4]">
+                            €{item.amount.toFixed(2)}
+                          </span>
+                          <span className="rounded-full border border-[#343A3E] bg-[#1A2024] px-2.5 py-0.5 text-[13px] capitalize text-[#B4B9BF]">
+                            {item.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
 
               {/* Tasks Tab */}
