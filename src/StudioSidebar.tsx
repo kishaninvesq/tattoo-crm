@@ -276,20 +276,47 @@ export default function StudioSidebar({
 }: StudioSidebarProps) {
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#090e12] select-none">
-      {/* Authentic Luxury Brand Header */}
-      <div className="flex flex-col items-center justify-center pt-5 pb-4 px-4 border-b border-[#1c2428] relative">
-        <div
-          className="text-center text-[22px] font-bold leading-[0.92] tracking-[2.8px] text-[#f1f2f4]"
-          style={{ fontVariationSettings: '"opsz" 14' }}
-        >
-          <p className="m-0">TATTOO</p>
-          <p className="m-0">SOCIETY</p>
+      {/* Authentic Supreme Ink Brand Header */}
+      <div className="flex flex-col items-center justify-center pt-4 pb-3.5 px-4 border-b border-[#1c2428] relative">
+        <div className="flex items-center justify-center mb-1">
+          <svg
+            className="w-9 h-9 text-[#f3bf64]"
+            viewBox="0 0 100 100"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="goldSkullGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FBDC9B" />
+                <stop offset="50%" stopColor="#E5A93C" />
+                <stop offset="100%" stopColor="#9E6E20" />
+              </linearGradient>
+            </defs>
+            {/* Skull Cranium */}
+            <path
+              d="M50 10 C32 10 20 24 20 44 C20 54 24 62 30 68 C31 70 32 74 33 80 C34 83 37 86 41 86 L59 86 C63 86 66 83 67 80 C68 74 69 70 70 68 C76 62 80 54 80 44 C80 24 68 10 50 10 Z"
+              fill="url(#goldSkullGrad)"
+            />
+            {/* Eye Sockets */}
+            <ellipse cx="38" cy="46" rx="8" ry="10" fill="#090E12" />
+            <ellipse cx="62" cy="46" rx="8" ry="10" fill="#090E12" />
+            {/* Nasal Cavity */}
+            <path d="M50 54 L44 66 L56 66 Z" fill="#090E12" />
+            {/* Zygomatic Arch & Cheekbone shading */}
+            <path d="M26 48 C28 54 32 58 35 60" stroke="#090E12" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M74 48 C72 54 68 58 65 60" stroke="#090E12" strokeWidth="2.5" strokeLinecap="round" />
+            {/* Teeth / Jaw division */}
+            <line x1="41" y1="74" x2="41" y2="84" stroke="#090E12" strokeWidth="2" />
+            <line x1="47" y1="74" x2="47" y2="84" stroke="#090E12" strokeWidth="2" />
+            <line x1="53" y1="74" x2="53" y2="84" stroke="#090E12" strokeWidth="2" />
+            <line x1="59" y1="74" x2="59" y2="84" stroke="#090E12" strokeWidth="2" />
+          </svg>
         </div>
-        <p
-          className="mt-[4px] text-[6.5px] font-semibold tracking-[2px] text-[#b4b9bf]"
-          style={{ fontVariationSettings: '"opsz" 14' }}
-        >
-          ART · PEOPLE · LIFESTYLE
+        <p className="text-[11px] font-bold tracking-[2px] text-[#f3bf64] leading-tight m-0 text-center font-serif">
+          SUPREME INK
+        </p>
+        <p className="text-[7px] font-semibold tracking-[1.6px] text-[#b4b9bf] m-0 text-center uppercase">
+          TATTOO SOCIETY
         </p>
 
         {onClose && (
