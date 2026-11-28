@@ -8,8 +8,8 @@ declare global {
   }
 }
 
-// Google Maps API Key provided by user
-const GOOGLE_MAPS_API_KEY = "AIzaSyDFJPL_TX2XBVdnrI_fkhoi2j2-JMCVDpc"
+// Google Maps API Key loaded from environment variable (ignored in git via .env)
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ""
 
 // Asset paths
 const assetPathPrefix = "/assets/leads"
